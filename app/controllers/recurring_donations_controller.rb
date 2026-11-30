@@ -3,7 +3,7 @@ class RecurringDonationsController < ApplicationController
   def edit
     @data = QueryRecurringDonations.fetch_for_edit params[:id]
 
-    if @data && params[:t] == @data["recurring_donation"]["edit_token"]
+    if @data && edit_token_matches?(params[:t], @data["recurring_donation"]["edit_token"])
       @nonprofit = RecurringDonation.find(params[:id]).nonprofit
       @data["change_amount_suggestions"] = CalculateSuggestedAmounts.calculate(@data["recurring_donation"]["amount"])
       @data["miscellaneous_np_info"] = FetchMiscellaneousNpInfo.fetch(@data["nonprofit"]["id"])
@@ -21,7 +21,7 @@ class RecurringDonationsController < ApplicationController
 
   def destroy
     @data = QueryRecurringDonations.fetch_for_edit params[:id]
-    if params[:edit_token] != @data["recurring_donation"]["edit_token"]
+    if !@data || !edit_token_matches?(params[:edit_token], @data["recurring_donation"]["edit_token"])
       render json: {error: "Invalid token"}, status: :unprocessable_entity
     else
       updated = UpdateRecurringDonations.cancel(params[:id], current_user ? current_user.email : @data["supporter"]["email"])
@@ -31,7 +31,7 @@ class RecurringDonationsController < ApplicationController
 
   def update
     data = QueryRecurringDonations.fetch_for_edit params[:id]
-    if data && params[:edit_token] == data["recurring_donation"]["edit_token"]
+    if data && edit_token_matches?(params[:edit_token], data["recurring_donation"]["edit_token"])
       # Refused here, before the supporter update, as well as in UpdateRecurringDonations, so the donor gets a 422
       if (params[:token] || params[:paydate]) && data["recurring_donation"]["slipflow"]
         return render json: {error: RecurringDonation::SLIPFLOW_EDIT_REFUSAL}, status: :unprocessable_entity
@@ -48,7 +48,7 @@ class RecurringDonationsController < ApplicationController
 
   def update_amount
     rd = RecurringDonation.where("id = ?", params[:id]).first
-    if rd && params[:edit_token] == rd["edit_token"]
+    if rd && edit_token_matches?(params[:edit_token], rd["edit_token"])
       begin
         amount_response = UpdateRecurringDonations.update_amount(rd, params[:token], params[:amount], params[:fee_covered])
         flash[:notice] = "Your recurring donation amount has been successfully changed to #{print_currency(amount_response.amount, "$")}"
@@ -62,6 +62,11 @@ class RecurringDonationsController < ApplicationController
   end
 
   private
+
+  # A recurring donation without an edit token can't be reached by token
+  def edit_token_matches?(given, stored)
+    given.present? && stored.present? && ActiveSupport::SecurityUtils.secure_compare(given.to_s, stored.to_s)
+  end
 
   def print_currency(cents, unit = "EUR", sign = true)
     dollars = cents.to_f / 100.0
