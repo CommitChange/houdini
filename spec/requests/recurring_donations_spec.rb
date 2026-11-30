@@ -6,6 +6,37 @@ describe RecurringDonationsController, type: :request do
   let(:supporter) { create(:supporter_base, nonprofit:, name: "Donor", address: "1 Main St") }
   let(:rd) { force_create(:recurring_donation_base, nonprofit:, supporter_id: supporter.id, amount: 1000, donation: force_create(:donation, amount: 1000, supporter:, nonprofit:)) }
 
+  let(:other_nonprofit) { create(:nonprofit_base) }
+  let(:other_supporter) { create(:supporter_base, nonprofit: other_nonprofit, name: "Someone Else") }
+
+  describe "PUT update with supporter fields" do
+    it "updates the recurring donation's own supporter" do
+      put recurring_donation_path(rd), params: {edit_token: rd.edit_token, supporter: {name: "New Name", address: "2 Oak Ave", city: "Oakland"}}, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(supporter.reload).to have_attributes(name: "New Name", address: "2 Oak Ave", city: "Oakland")
+      expect(response.parsed_body["supporter"]["name"]).to eq "New Name"
+    end
+
+    it "doesn't update a different supporter when given their id" do
+      put recurring_donation_path(rd), params: {edit_token: rd.edit_token, supporter: {id: other_supporter.id, name: "Changed"}}, as: :json
+
+      expect(other_supporter.reload.name).to eq "Someone Else"
+    end
+
+    it "only changes the fields the donor's form sends" do
+      put recurring_donation_path(rd), params: {edit_token: rd.edit_token, supporter: {name: "New Name", nonprofit_id: other_nonprofit.id, deleted: true}}, as: :json
+
+      expect(supporter.reload).to have_attributes(name: "New Name", nonprofit_id: nonprofit.id, deleted: false)
+    end
+
+    it "refuses supporter that isn't a set of fields" do
+      put recurring_donation_path(rd), params: {edit_token: rd.edit_token, supporter: "x"}, as: :json
+
+      expect(response).to have_http_status(:unprocessable_entity)
+    end
+  end
+
   describe "edit token" do
     let(:rd_without_token) do
       force_create(:recurring_donation_base, nonprofit:, supporter_id: supporter.id, amount: 1000, edit_token: nil, donation: force_create(:donation, amount: 1000, supporter:, nonprofit:))

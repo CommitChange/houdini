@@ -36,7 +36,14 @@ class RecurringDonationsController < ApplicationController
       if (params[:token] || params[:paydate]) && data["recurring_donation"]["slipflow"]
         return render json: {error: RecurringDonation::SLIPFLOW_EDIT_REFUSAL}, status: :unprocessable_entity
       end
-      data["supporter"] = UpdateSupporter.general_info(params[:supporter][:id], params[:supporter]) if params[:supporter]
+      if params[:supporter]
+        # The donor can only change the supporter on their own recurring donation, never one named in the request
+        supporter = Supporter.find_by(id: data.dig("supporter", "id"))
+        unless donor_supporter_params && supporter&.update(donor_supporter_params)
+          return render json: {error: "Unable to update your information"}, status: :unprocessable_entity
+        end
+        data["supporter"] = supporter.attributes
+      end
       data["recurring_donation"] ||= {}
       data["recurring_donation"] = UpdateRecurringDonations.update_card_id(data["recurring_donation"], params[:token]) if params[:token]
       data["recurring_donation"] = UpdateRecurringDonations.update_paydate(data["recurring_donation"], params[:paydate]) if params[:paydate]
@@ -66,6 +73,11 @@ class RecurringDonationsController < ApplicationController
   # A recurring donation without an edit token can't be reached by token
   def edit_token_matches?(given, stored)
     given.present? && stored.present? && ActiveSupport::SecurityUtils.secure_compare(given.to_s, stored.to_s)
+  end
+
+  # The fields on the donor's address form. Nil unless supporter is a hash
+  def donor_supporter_params
+    params.permit(supporter: %i[name address city state_code zip_code country])[:supporter]
   end
 
   def print_currency(cents, unit = "EUR", sign = true)
