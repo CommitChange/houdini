@@ -2,7 +2,6 @@
 require "rails_helper"
 
 describe InsertRefunds do
-  include_context :shared_donation_charge_context
   describe ".modern_refund" do
     include_context "modern refund scenarios" do
       def perform_refund
