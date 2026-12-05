@@ -29,6 +29,7 @@
 #     let(:calculate_application_fee_refund_result) { 505 }   # app fee to refund for this refund
 #   end
 RSpec.shared_context "modern refund" do
+  include_context :shared_donation_charge_context
   let(:transaction) {
     Transaction.create(
       supporter: original_payment.supporter,
