@@ -5,6 +5,15 @@
 # Requires :shared_donation_charge_context (for supporter and nonprofit) and
 # "Stripe::Source doubles" (for the card doubles named by `source`).
 #
+# The including group must define perform_refund, which makes the refund call.
+# It runs after the Stripe expectations are set up, and its return value is
+# available as refund_result:
+#
+#   def perform_refund
+#     InsertRefunds.modern_refund(charge.attributes.with_indifferent_access,
+#       {amount: amount_to_refund, comment: comment, reason: reason}.with_indifferent_access)
+#   end
+#
 # Every input must be provided as a let in the include_context block:
 #
 #   include_context "modern refund" do
@@ -145,13 +154,9 @@ RSpec.shared_context "modern refund" do
     transaction
   end
 
-  let!(:modern_refund_call) do
-    InsertRefunds.modern_refund(charge.attributes.with_indifferent_access, {
-      amount: amount_to_refund,
-      comment: comment,
-      reason: reason
-    }.with_indifferent_access)
-  end
+  # The including group defines perform_refund; its return value is available
+  # to examples as refund_result.
+  let!(:refund_result) { perform_refund }
 
   it "has an accurate refund_payment" do
     expect(refund_payment.gross_amount).to eq(-amount_to_refund)
