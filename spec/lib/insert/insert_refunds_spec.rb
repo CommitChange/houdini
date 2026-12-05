@@ -57,16 +57,31 @@ describe InsertRefunds do
                     stripe_charge_id: "ch_test",
                     payment_id: original_payment.id,
                     nonprofit_id: nonprofit.id,
-                    supporter_id: supporter.id)
+                    supporter_id: supporter.id,
+                    created_at: at(example))
                 }
 
                 let(:reason) { "duplicate" }
                 let(:comment) { "comment" }
 
                 let(:stripe_app_fee_refund) { Stripe::ApplicationFeeRefund.construct_from({amount: amount_of_fees_to_refund, id: "app_fee_refund_1"}) }
-                let(:stripe_refund) { Stripe::Refund.construct_from({id: "refund_1"}) }
-                let(:perform_stripe_refund_result) do
-                  {stripe_refund: stripe_refund, stripe_app_fee_refund: (amount_of_fees_to_refund > 0) ? stripe_app_fee_refund : nil}
+                let(:stripe_charge) do
+                  Stripe::Charge.construct_from({
+                    id: charge.stripe_charge_id,
+                    amount: example[:amount],
+                    source: get_source(example),
+                    application_fee: "app_fee_1",
+                    created: charge.created_at.to_i,
+                    refunded: refund_ex[:charge_marked_as_refunded]
+                  })
+                end
+                let(:stripe_refund) { Stripe::Refund.construct_from({id: "refund_1", amount: amount_to_refund, charge: stripe_charge}) }
+                let(:stripe_application_fee) do
+                  Stripe::ApplicationFee.construct_from({
+                    id: "app_fee_1",
+                    amount: example[:calculate_fee_result],
+                    amount_refunded: refund_ex[:application_fee_refunded_already]
+                  })
                 end
 
                 let(:refund) { Refund.last }
@@ -79,13 +94,31 @@ describe InsertRefunds do
                 let(:ending_refund_total) { amount_to_refund + beginning_refund_total }
 
                 before(:each) do
-                  expect(InsertRefunds).to receive(:perform_stripe_refund).with(
-                    nonprofit_id: nonprofit.id, refund_data: {
+                  expect(Stripe::Refund).to receive(:create).with(
+                    {
                       "amount" => amount_to_refund,
                       "charge" => charge.stripe_charge_id,
-                      "reason" => reason
-                    }, charge_date: charge.created_at
-                  ).and_return(perform_stripe_refund_result)
+                      "reason" => reason,
+                      "reverse_transfer" => true,
+                      :expand => ["charge"]
+                    },
+                    {stripe_version: "2019-09-09"}
+                  ).and_return(stripe_refund)
+
+                  expect(Stripe::ApplicationFee).to receive(:retrieve).with(
+                    {id: stripe_application_fee.id},
+                    {stripe_version: "2019-09-09"}
+                  ).and_return(stripe_application_fee)
+
+                  if amount_of_fees_to_refund > 0
+                    expect(Stripe::ApplicationFee).to receive(:create_refund).with(
+                      stripe_application_fee.id,
+                      {amount: amount_of_fees_to_refund},
+                      {stripe_version: "2019-09-09"}
+                    ).and_return(stripe_app_fee_refund)
+                  else
+                    expect(Stripe::ApplicationFee).not_to receive(:create_refund)
+                  end
                   expect(InsertActivities).to receive(:for_refunds)
                 end
 
