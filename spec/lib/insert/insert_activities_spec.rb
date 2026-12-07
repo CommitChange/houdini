@@ -33,7 +33,7 @@ describe InsertActivities do
 
     context "when the refund has no user" do
       include_context "a refund activity" do
-         let(:refund) { create(:refund, :with_payment) }
+        let(:refund) { create(:refund, :with_payment) }
       end
 
       it "does not record a user on the activity" do
