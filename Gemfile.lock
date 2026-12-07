@@ -422,7 +422,7 @@ GEM
     rabl (0.17.0)
       activesupport (>= 2.3.14)
     racc (1.8.1)
-    rack (2.2.25)
+    rack (2.2.26)
     rack-attack (6.5.0)
       rack (>= 1.0, < 3)
     rack-cors (2.0.2)
@@ -708,7 +708,7 @@ DEPENDENCIES
   puma (~> 7.2)
   qx!
   rabl
-  rack (~> 2.2.25)
+  rack (~> 2.2.26)
   rack-attack
   rack-cors
   rack-timeout
@@ -904,7 +904,7 @@ CHECKSUMS
   qx (0.1.1)
   rabl (0.17.0) sha256=4870e3cbfe28ae89ff5964b583105950cd8c49167440f63e9317b241d4afe70f
   racc (1.8.1) sha256=4a7f6929691dbec8b5209a0b373bc2614882b55fc5d2e447a21aaa691303d62f
-  rack (2.2.25) sha256=a5b3cd8f2df29c36ede21aa797c21e643f06792fae7487926102e06abe6da0b8
+  rack (2.2.26) sha256=a0106d3ffa60a7c260ab5c6877d2c07f735c6d281a310335f027dc454c2fc2db
   rack-attack (6.5.0) sha256=9802e4a4bbdc8f75b00bae9206ba9ce6efe257f8eed9e0a5a40fcbafeeef314e
   rack-cors (2.0.2) sha256=415d4e1599891760c5dc9ef0349c7fecdf94f7c6a03e75b2e7c2b54b82adda1b
   rack-session (1.0.2) sha256=a02115e5420b4de036839b9811e3f7967d73446a554b42aa45106af335851d76
