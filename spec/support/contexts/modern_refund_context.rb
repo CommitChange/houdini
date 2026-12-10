@@ -16,7 +16,7 @@
 #
 # Every input must be provided as a let in the include_context block:
 #
-#   include_context "modern refund" do
+#   include_context "successful modern refund" do
 #     let(:amount) { 10000 }                                  # charge amount
 #     let(:source) { :visa_card }                             # name of a Stripe::Source double
 #     let(:charge_at) { :in_past }                            # :in_past, :now (or nil) or :in_future
@@ -27,7 +27,7 @@
 #     let(:charge_marked_as_refunded) { false }               # Stripe's charge.refunded after the refund
 #     let(:calculate_application_fee_refund_result) { 505 }   # app fee to refund for this refund
 #   end
-RSpec.shared_context "modern refund" do
+RSpec.shared_context "successful modern refund" do
   include_context :shared_donation_charge_context
   let(:transaction) {
     Transaction.create(
@@ -188,7 +188,7 @@ RSpec.shared_context "modern refund" do
   end
 end
 
-# Runs the "modern refund" context for every scenario in "common fee scenarios".
+# Runs the "successful modern refund" context for every scenario in "common fee scenarios".
 # The block is evaluated inside each scenario's group, so it can define
 # perform_refund, extra lets and extra examples:
 #
@@ -209,7 +209,7 @@ module ModernRefundScenarios
         context "for #{example[:source]}" do
           example[:refunds].each do |refund_ex|
             context "with following inputs #{refund_ex}" do
-              include_context "modern refund" do
+              include_context "successful modern refund" do
                 let(:amount) { example[:amount] }
                 let(:source) { example[:source] }
                 let(:charge_at) { example[:at] }
