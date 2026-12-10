@@ -32,6 +32,10 @@ describe Nonprofits::RefundsController, type: :request do
         expect(response).to have_http_status(:ok)
         expect(response.parsed_body["refund"]["id"]).to eq refund.id
         expect(response.parsed_body["payment"]["id"]).to eq refund_payment.id
+      end
+
+      it "properly records the user who issued the refund" do 
+        expect(response).to have_http_status(:ok)
         expect(refund.user_id).to eq nonprofit_user.id
       end
     end
