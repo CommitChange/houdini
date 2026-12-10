@@ -21,7 +21,6 @@
 #     let(:source) { :visa_card }                             # name of a Stripe::Source double
 #     let(:charge_at) { :in_past }                            # :in_past, :now (or nil) or :in_future
 #     let(:calculate_fee_result) { 505 }                      # application fee on the charge
-#     let(:calculate_stripe_fee_result) { 250 }               # (optional) Stripe's fee on the charge
 #     let(:refunded_already) { 0 }                            # refund_total before this refund
 #     let(:application_fee_refunded_already) { 0 }            # app fee refunded before this refund
 #     let(:amount_refunded) { 10000 }                         # amount of this refund
