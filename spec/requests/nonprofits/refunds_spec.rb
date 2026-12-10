@@ -59,5 +59,74 @@ describe Nonprofits::RefundsController, type: :request do
 
       include_context "failed modern refund"
     end
+
+    context "when the user can't refund the charge" do
+      let(:charge) { create(:charge_base, :with_payment) }
+      let(:other_nonprofit) { create(:nonprofit_base) }
+
+      before do
+        allow(Stripe::Refund).to receive(:create)
+      end
+
+      shared_examples "a rejected refund" do
+        it "creates no refund and never reaches Stripe" do
+          expect { perform_refund }
+            .to not_change(Refund, :count)
+            .and not_change { charge.payment.reload.refund_total }
+
+          expect(Stripe::Refund).not_to have_received(:create)
+        end
+      end
+
+      context "when the charge belongs to another nonprofit" do
+        subject(:perform_refund) do
+          sign_in create(:user_as_nonprofit_associate, nonprofit: other_nonprofit)
+          post nonprofits_charge_refunds_path(nonprofit_id: other_nonprofit.id, charge_id: charge.id),
+            params: {refund: {amount: 1000}},
+            as: :json
+        end
+
+        it "responds with not found" do
+          perform_refund
+
+          expect(response).to have_http_status(:not_found)
+        end
+
+        it_behaves_like "a rejected refund"
+      end
+
+      context "when the user belongs to another nonprofit" do
+        subject(:perform_refund) do
+          sign_in create(:user_as_nonprofit_associate, nonprofit: other_nonprofit)
+          post nonprofits_charge_refunds_path(nonprofit_id: charge.nonprofit_id, charge_id: charge.id),
+            params: {refund: {amount: 1000}},
+            as: :json
+        end
+
+        it "redirects away" do
+          perform_refund
+
+          expect(response).to redirect_to(root_path)
+        end
+
+        it_behaves_like "a rejected refund"
+      end
+
+      context "when no one is signed in" do
+        subject(:perform_refund) do
+          post nonprofits_charge_refunds_path(nonprofit_id: charge.nonprofit_id, charge_id: charge.id),
+            params: {refund: {amount: 1000}},
+            as: :json
+        end
+
+        it "redirects to sign in" do
+          perform_refund
+
+          expect(response).to redirect_to(new_user_session_path)
+        end
+
+        it_behaves_like "a rejected refund"
+      end
+    end
   end
 end
