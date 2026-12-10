@@ -39,5 +39,25 @@ describe Nonprofits::RefundsController, type: :request do
         expect(refund.user_id).to eq nonprofit_user.id
       end
     end
+
+    context "when the refund fails" do
+      def refund_charge(charge, params)
+        sign_in create(:user_as_nonprofit_associate, nonprofit: charge.nonprofit)
+        post nonprofits_charge_refunds_path(nonprofit_id: charge.nonprofit_id, charge_id: charge.id),
+          params: {refund: params},
+          as: :json
+      end
+
+      shared_examples "a refund error" do |error, message|
+        it "renders #{error} as an error response" do
+          perform_refund
+
+          expect(response).to have_http_status((error <= ParamValidation::ValidationError) ? :unprocessable_entity : :internal_server_error)
+          expect(response.parsed_body["error"]).to match(message) if message
+        end
+      end
+
+      include_context "failed modern refund"
+    end
   end
 end
