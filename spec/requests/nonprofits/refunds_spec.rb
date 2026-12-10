@@ -35,5 +35,34 @@ describe Nonprofits::RefundsController, type: :request do
         expect(refund.user_id).to eq nonprofit_user.id
       end
     end
+
+    context "when the refund fails" do
+
+      let(:nonprofit) { create(:nonprofit_base) }
+      let(:nonprofit_user) { create(:user_as_nonprofit_associate, nonprofit: ) }
+
+      context "because the charge belongs to a different nonprofit" do
+        let(:other_payment) {
+          other_charge.payment
+        }
+        let(:other_charge) {
+          create(:charge_base, :with_payment)
+        }
+
+        before do
+          expect(Stripe::Refund).not_to receive(:create)
+          sign_in nonprofit_user
+          post nonprofits_charge_refunds_path(nonprofit_id: nonprofit.id, charge_id: other_charge.id),
+            params: {refund: {amount: 10000, comment: "comment", reason: "duplicate"}},
+            as: :json
+        end
+
+        it "responds with not found and creates no refund" do
+          expect(response).to have_http_status(:not_found)
+          expect(Refund.count).to eq 0
+          expect(other_payment.reload.refund_total).to eq 0
+        end
+      end
+    end
   end
 end

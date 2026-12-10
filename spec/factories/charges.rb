@@ -8,5 +8,8 @@ FactoryBot.define do
     stripe_charge_id { "ch_test_id" }
     nonprofit { supporter.nonprofit }
     supporter { association :supporter_base }
+    trait :with_payment do 
+      payment { association :payment_generator_with_id, nonprofit:, supporter:  }
+    end
   end
 end
