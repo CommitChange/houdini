@@ -67,6 +67,7 @@ RSpec.shared_context "modern refund" do
       date: Time.current)
   }
 
+  # this logic is mostly duplicated with `at` in spec/support/contexts/common_fee_scenarios.rb. We should combine at some point.
   let(:charge_created_at) do
     case charge_at
     when :now, nil
