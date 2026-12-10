@@ -16,8 +16,21 @@ describe InsertRefunds do
 
   describe "failures" do
     context "when the charge argument is invalid" do
-      context "when charge is nil"
-      context "when charge is a different type"
+      context "when charge is nil" do
+        it "raises an ArgumentError without calling Stripe or creating records" do
+          expect(Stripe::Refund).not_to receive(:create)
+
+          expect {
+            InsertRefunds.with_stripe(nil, {amount: 100}.with_indifferent_access)
+          }.to raise_error(ArgumentError, "charge must be a Charge, got NilClass")
+            .and not_change(Refund, :count)
+            .and not_change(Payment, :count)
+        end
+      end
+
+      context "when charge is a different type" do
+        
+      end
     end
 
     context "when the charge has no payment"
