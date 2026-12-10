@@ -3,7 +3,7 @@ require "rails_helper"
 
 describe InsertRefunds do
   describe ".with_stripe" do
-    modern_refund_scenarios do
+    successful_modern_refund_scenarios do
       def perform_refund
         InsertRefunds.with_stripe(charge.attributes.with_indifferent_access, {
           amount: amount_to_refund,

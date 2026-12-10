@@ -192,7 +192,7 @@ end
 # The block is evaluated inside each scenario's group, so it can define
 # perform_refund, extra lets and extra examples:
 #
-#   modern_refund_scenarios do
+#   successful_modern_refund_scenarios do
 #     def perform_refund
 #       ...
 #     end
@@ -202,7 +202,7 @@ end
 #     end
 #   end
 module ModernRefundScenarios
-  def modern_refund_scenarios(&block)
+  def successful_modern_refund_scenarios(&block)
     include_context "common fee scenarios"
     SCENARIOS.each do |example|
       context "when charge is #{example[:at]}" do
