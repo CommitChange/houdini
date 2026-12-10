@@ -5,7 +5,7 @@ describe InsertRefunds do
   describe ".with_stripe" do
     successful_modern_refund_scenarios do
       def perform_refund
-        InsertRefunds.with_stripe(charge.attributes.with_indifferent_access, {
+        InsertRefunds.with_stripe(charge, {
           amount: amount_to_refund,
           comment: comment,
           reason: reason

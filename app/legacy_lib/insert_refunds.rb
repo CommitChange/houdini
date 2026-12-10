@@ -8,32 +8,25 @@ module InsertRefunds
   end
 
   def self.modern_refund(charge, h)
-    ParamValidation.new(charge, {
-      payment_id: {required: true, is_integer: true},
-      stripe_charge_id: {required: true, format: /^(test_)?ch_.*$/},
-      amount: {required: true, is_integer: true, min: 1},
-      id: {required: true, is_integer: true},
-      nonprofit_id: {required: true, is_integer: true},
-      supporter_id: {required: true, is_integer: true}
-    })
+    raise ArgumentError, "charge must be a Charge, got #{charge.class}" unless charge.is_a?(Charge)
     ParamValidation.new(h, {amount: {required: true, is_integer: true, min: 1}})
-    original_payment = Payment.find(charge["payment_id"])
+    original_payment = charge.payment
 
     if original_payment.refund_total.to_i + h["amount"].to_i > original_payment.gross_amount.to_i
-      raise "Refund amount must be less than the net amount of the payment (for charge #{charge["id"]})"
+      raise "Refund amount must be less than the net amount of the payment (for charge #{charge.id})"
     end
 
-    refund_data = {"amount" => h["amount"], "charge" => charge["stripe_charge_id"]}
+    refund_data = {"amount" => h["amount"], "charge" => charge.stripe_charge_id}
     refund_data["reason"] = h["reason"] unless h["reason"].blank? # Stripe will error on blank reason field
 
-    results = InsertRefunds.perform_stripe_refund(nonprofit_id: charge["nonprofit_id"], refund_data: refund_data, charge_date: charge["created_at"])
+    results = InsertRefunds.perform_stripe_refund(nonprofit_id: charge.nonprofit_id, refund_data: refund_data, charge_date: charge.created_at)
 
     Refund.transaction do
       refund = Refund.create!({amount: h["amount"],
         comment: h["comment"],
         reason: h["reason"],
         stripe_refund_id: results[:stripe_refund].id,
-        charge_id: charge["id"],
+        charge_id: charge.id,
         user_id: h["user_id"]})
 
       refund.create_misc_refund_info(is_modern: true, stripe_application_fee_refund_id: results[:stripe_app_fee_refund]&.id)
@@ -50,8 +43,8 @@ module InsertRefunds
         kind: "Refund",
         towards: original_payment.towards,
         date: refund.created_at,
-        nonprofit_id: charge["nonprofit_id"],
-        supporter_id: charge["supporter_id"]
+        nonprofit_id: charge.nonprofit_id,
+        supporter_id: charge.supporter_id
       })
 
       InsertActivities.for_refunds([payment.id])

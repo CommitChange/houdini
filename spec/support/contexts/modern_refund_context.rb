@@ -10,7 +10,7 @@
 # available as refund_result:
 #
 #   def perform_refund
-#     InsertRefunds.modern_refund(charge.attributes.with_indifferent_access,
+#     InsertRefunds.modern_refund(charge,
 #       {amount: amount_to_refund, comment: comment, reason: reason}.with_indifferent_access)
 #   end
 #
