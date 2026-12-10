@@ -15,61 +15,66 @@ describe InsertRefunds do
   end
 
   describe "failures" do
+    # Returns the raised error instead of raising it, so the shared examples can call it directly
+    def refund_charge(charge, params)
+      InsertRefunds.with_stripe(charge, params.with_indifferent_access)
+      nil
+    rescue => e
+      e
+    end
+
+    shared_examples "a refund error" do |error, message|
+      it "raises #{error}" do
+        expect(perform_refund).to be_a(error)
+        expect(perform_refund.message).to match(message) if message
+      end
+    end
+
+    include_context "failed modern refund"
+
     context "when the charge argument is invalid" do
       context "when charge is nil" do
-        it "raises an ArgumentError without calling Stripe or creating records" do
-          expect(Stripe::Refund).not_to receive(:create)
+        subject(:perform_refund) { refund_charge(nil, {amount: 1000}) }
 
-          expect {
-            InsertRefunds.with_stripe(nil, {amount: 100}.with_indifferent_access)
-          }.to raise_error(ArgumentError, "charge must be a Charge, got NilClass")
-            .and not_change(Refund, :count)
-            .and not_change(Payment, :count)
-        end
+        it_behaves_like "a failed refund", ArgumentError, "charge must be a Charge, got NilClass"
+        it_behaves_like "a refund that never reaches Stripe"
       end
 
       context "when charge is a different type" do
-        
+        let!(:payment) { create(:payment) }
+
+        subject(:perform_refund) { refund_charge(payment, {amount: 1000}) }
+
+        it_behaves_like "a failed refund", ArgumentError, "charge must be a Charge, got Payment"
+        it_behaves_like "a refund that never reaches Stripe"
       end
     end
 
-    context "when the charge has no payment"
+    context "when the charge's nonprofit does not exist" do
+      let!(:charge) { create(:charge_base, :with_payment, :with_nonexistent_nonprofit) }
 
-    context "when the charge's nonprofit does not exist"
+      subject(:perform_refund) { refund_charge(charge, {amount: 1000}) }
 
-    context "when the amount param is invalid" do
-      context "when amount is missing"
-      context "when amount is nil"
-      context "when amount is a non-numeric string"
-      context "when amount is a float"
-      context "when amount is zero"
-      context "when amount is negative"
+      it_behaves_like "a failed refund", ActiveRecord::RecordNotFound
+
+      it "has already issued the Stripe refund when it fails" do
+        expect(perform_refund).to be_a(ActiveRecord::RecordNotFound)
+
+        expect(Stripe::Refund).to have_received(:create)
+      end
     end
 
-    context "when the amount exceeds what can be refunded" do
-      context "when amount is greater than the payment's gross amount"
-      context "when amount plus previous refunds is greater than the payment's gross amount"
-      context "when the payment has already been fully refunded"
-    end
+    context "when amount is a float" do
+      let!(:charge) { create(:charge_base, :with_payment) }
 
-    context "when Stripe fails" do
-      context "when Stripe::Refund.create raises"
+      subject(:perform_refund) { refund_charge(charge, {amount: 10.5}) }
 
-      context "when Stripe::ApplicationFee.retrieve raises"
+      it "raises a ValidationError" do
+        pending "ParamValidation's is_integer calls Float#=~, which doesn't exist in Ruby 3.2+, so this raises NoMethodError"
 
-      context "when Nonprofit#calculate_application_fee_refund raises"
-
-      context "when Stripe::ApplicationFee.create_refund raises"
-    end
-
-    context "when saving the refund records fails after Stripe succeeds" do
-      context "when Refund.create! raises"
-      context "when creating the misc_refund_info raises"
-      context "when Payment.create! raises"
-      context "when InsertActivities.for_refunds raises"
-      context "when saving the refund with its payment raises"
-      context "when saving the original payment's refund_total raises"
-      context "when queueing the RefundCreatedJob raises"
+        expect(perform_refund).to be_a(ParamValidation::ValidationError)
+        expect(perform_refund.message).to eq "amount should be an integer"
+      end
     end
   end
 end
