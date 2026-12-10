@@ -3,7 +3,7 @@ require "rails_helper"
 
 describe Nonprofits::RefundsController, type: :request do
   describe "POST /nonprofits/:nonprofit_id/charges/:charge_id/refunds" do
-    include_context "common fee scenarios"
+    include_context "Stripe::Source doubles"
 
     # The fee math for every scenario is covered in insert_refunds_spec; one full refund is enough here
     context "when the refund succeeds" do
