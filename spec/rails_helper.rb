@@ -14,7 +14,7 @@ SimpleCov.start 'rails' do
 end
 SimpleCov.formatter = SimpleCov::Formatter::TailwindFormatter
 
-ENV["RAILS_ENV"] ||= "test"
+ENV["RAILS_ENV"] = "test"
 require File.expand_path("../../config/environment", __FILE__)
 
 # Prevent database truncation if the environment is production
