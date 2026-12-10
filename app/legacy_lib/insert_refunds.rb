@@ -2,7 +2,12 @@
 
 module InsertRefunds
   # Refund a given charge, up to its net amount
-  # params: amount, donation obj
+  # @param [Charge] charge the charge to refund
+  # @param [Hash] h the refund params (string keys)
+  # @option h [Integer] "amount" the amount to refund, in cents (required)
+  # @option h [String] "reason" the Stripe refund reason
+  # @option h [String] "comment" a comment to store on the refund
+  # @option h [Integer] "user_id" the id of the user performing the refund
   def self.with_stripe(charge, h)
     modern_refund(charge, h)
   end
