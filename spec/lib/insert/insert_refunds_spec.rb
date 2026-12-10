@@ -13,4 +13,50 @@ describe InsertRefunds do
       end
     end
   end
+
+  describe "failures" do
+    context "when the charge argument is invalid" do
+      context "when charge is nil"
+      context "when charge is a different type"
+    end
+
+    context "when the charge has no payment"
+
+    context "when the charge's nonprofit does not exist"
+
+    context "when the amount param is invalid" do
+      context "when amount is missing"
+      context "when amount is nil"
+      context "when amount is a non-numeric string"
+      context "when amount is a float"
+      context "when amount is zero"
+      context "when amount is negative"
+    end
+
+    context "when the amount exceeds what can be refunded" do
+      context "when amount is greater than the payment's gross amount"
+      context "when amount plus previous refunds is greater than the payment's gross amount"
+      context "when the payment has already been fully refunded"
+    end
+
+    context "when Stripe fails" do
+      context "when Stripe::Refund.create raises"
+
+      context "when Stripe::ApplicationFee.retrieve raises"
+
+      context "when Nonprofit#calculate_application_fee_refund raises"
+
+      context "when Stripe::ApplicationFee.create_refund raises"
+    end
+
+    context "when saving the refund records fails after Stripe succeeds" do
+      context "when Refund.create! raises"
+      context "when creating the misc_refund_info raises"
+      context "when Payment.create! raises"
+      context "when InsertActivities.for_refunds raises"
+      context "when saving the refund with its payment raises"
+      context "when saving the original payment's refund_total raises"
+      context "when queueing the RefundCreatedJob raises"
+    end
+  end
 end
