@@ -7,7 +7,7 @@ describe Nonprofits::RefundsController, type: :request do
 
     # The fee math for every scenario is covered in insert_refunds_spec; one full refund is enough here
     context "when the refund succeeds" do
-      include_context "modern refund" do
+      include_context "successful modern refund" do
         let(:amount) { 10000 }
         let(:source) { :visa_card }
         let(:charge_at) { :in_past }
