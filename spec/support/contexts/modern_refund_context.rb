@@ -1,6 +1,6 @@
 # License: AGPL-3.0-or-later WITH Web-Template-Output-Additional-Permission-3.0-or-later
 
-# Exercises InsertRefunds.modern_refund for a single charge/refund scenario.
+# Exercises InsertRefunds.modern_refund for a single successful charge/refund scenario.
 #
 # Requires :shared_donation_charge_context (for supporter and nonprofit) and
 # "Stripe::Source doubles" (for the card doubles named by `source`).
