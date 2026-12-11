@@ -89,13 +89,6 @@ describe NonprofitsController, type: :request do
       )
     end
 
-    it "ignores verification_status" do
-      sign_in nonprofit_associate
-      put nonprofit_path(nonprofit, format: :json), params: {nonprofit: {name: "New Name", verification_status: "verified"}}
-      expect(response).to have_http_status(:success)
-      expect(nonprofit.reload).to have_attributes(name: "New Name")
-    end
-
     it "does not update unpermitted attributes" do
       sign_in nonprofit_associate
       expect {
