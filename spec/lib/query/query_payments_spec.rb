@@ -179,7 +179,7 @@ describe QueryPayments do
       let(:first_refund_of_yesterday) {
         charge = charge_result_yesterday
         expect(InsertRefunds).to receive(:perform_stripe_refund).with(
-          nonprofit_id: nonprofit.id, refund_data: {
+          nonprofit: nonprofit, refund_data: {
             "amount" => 100,
             "charge" => charge.stripe_charge_id
           }, charge_date: charge.created_at
@@ -191,7 +191,7 @@ describe QueryPayments do
       let(:second_refund_of_yesterday) {
         charge = charge_result_yesterday
         expect(InsertRefunds).to receive(:perform_stripe_refund).with(
-          nonprofit_id: nonprofit.id, refund_data: {
+          nonprofit: nonprofit, refund_data: {
             "amount" => 50,
             "charge" => charge.stripe_charge_id
           }, charge_date: charge.created_at
@@ -676,7 +676,7 @@ describe QueryPayments do
       let(:first_refund_of_yesterday) {
         charge = charge_result_yesterday
         expect(InsertRefunds).to receive(:perform_stripe_refund).with(
-          nonprofit_id: nonprofit.id, refund_data: {
+          nonprofit:, refund_data: {
             "amount" => 100,
             "charge" => charge.stripe_charge_id
           }, charge_date: charge.created_at
@@ -688,7 +688,7 @@ describe QueryPayments do
       let(:second_refund_of_yesterday) {
         charge = charge_result_yesterday
         expect(InsertRefunds).to receive(:perform_stripe_refund).with(
-          nonprofit_id: nonprofit.id, refund_data: {
+          nonprofit:, refund_data: {
             "amount" => 50,
             "charge" => charge.stripe_charge_id
           }, charge_date: charge.created_at
@@ -757,7 +757,7 @@ describe QueryPayments do
       let(:first_refund_of_yesterday) {
         charge = charge_result_yesterday
         expect(InsertRefunds).to receive(:perform_stripe_refund).with(
-          nonprofit_id: nonprofit.id, refund_data: {
+          nonprofit: , refund_data: {
             "amount" => 100,
             "charge" => charge.stripe_charge_id
           }, charge_date: charge.created_at
@@ -769,7 +769,7 @@ describe QueryPayments do
       let(:second_refund_of_yesterday) {
         charge = charge_result_yesterday
         expect(InsertRefunds).to receive(:perform_stripe_refund).with(
-          nonprofit_id: nonprofit.id, refund_data: {
+          nonprofit: , refund_data: {
             "amount" => 50,
             "charge" => charge.stripe_charge_id
           }, charge_date: charge.created_at
