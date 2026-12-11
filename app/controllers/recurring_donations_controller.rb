@@ -38,7 +38,7 @@ class RecurringDonationsController < ApplicationController
       end
       if params[:supporter]
         # The donor can only change the supporter on their own recurring donation, never one named in the request
-        supporter = Supporter.find_by(id: data.dig("supporter", "id"))
+        supporter = RecurringDonation.find(params[:id]).supporter
         unless donor_supporter_params && supporter&.update(donor_supporter_params)
           return render json: {error: "Unable to update your information"}, status: :unprocessable_entity
         end
