@@ -59,5 +59,39 @@ describe Nonprofits::RefundsController, type: :request do
 
       include_context "failed modern refund"
     end
+
+    # The controller scopes the charge lookup to current_nonprofit; that scoping is the only thing
+    # stopping a nonprofit user from refunding another nonprofit's charge
+    context "when the charge belongs to another nonprofit" do
+      let!(:own_charge) { create(:charge_base, :with_payment) }
+      let!(:other_charge) { create(:charge_base, :with_payment) }
+      let(:nonprofit_user) { create(:user_as_nonprofit_associate, nonprofit: own_charge.nonprofit) }
+
+      before do
+        allow(Stripe::Refund).to receive(:create)
+
+        sign_in nonprofit_user
+        post nonprofits_charge_refunds_path(nonprofit_id: own_charge.nonprofit_id, charge_id: other_charge.id),
+          params: {refund: {amount: 1000}},
+          as: :json
+      end
+
+      it "uses charges from different nonprofits" do
+        expect(other_charge.nonprofit_id).not_to eq own_charge.nonprofit_id
+      end
+
+      it "responds with not found" do
+        expect(response).to have_http_status(:not_found)
+      end
+
+      it "does not refund the charge" do
+        expect(Refund.where(charge: other_charge)).to be_empty
+        expect(other_charge.payment.reload.refund_total.to_i).to eq 0
+      end
+
+      it "does not call Stripe" do
+        expect(Stripe::Refund).not_to have_received(:create)
+      end
+    end
   end
 end
