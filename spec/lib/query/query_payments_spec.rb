@@ -179,25 +179,25 @@ describe QueryPayments do
       let(:first_refund_of_yesterday) {
         charge = charge_result_yesterday
         expect(InsertRefunds).to receive(:perform_stripe_refund).with(
-          nonprofit_id: nonprofit.id, refund_data: {
+          nonprofit: nonprofit, refund_data: {
             "amount" => 100,
             "charge" => charge.stripe_charge_id
           }, charge_date: charge.created_at
         ).and_return(perform_stripe_refund_result)
         expect(InsertActivities).to receive(:for_refunds)
-        InsertRefunds.with_stripe(charge.attributes, {amount: 100}.with_indifferent_access)
+        InsertRefunds.with_stripe(charge, {amount: 100}.with_indifferent_access)
       }
 
       let(:second_refund_of_yesterday) {
         charge = charge_result_yesterday
         expect(InsertRefunds).to receive(:perform_stripe_refund).with(
-          nonprofit_id: nonprofit.id, refund_data: {
+          nonprofit: nonprofit, refund_data: {
             "amount" => 50,
             "charge" => charge.stripe_charge_id
           }, charge_date: charge.created_at
         ).and_return(perform_stripe_refund_result)
         expect(InsertActivities).to receive(:for_refunds)
-        InsertRefunds.with_stripe(charge.attributes, {amount: 50}.with_indifferent_access)
+        InsertRefunds.with_stripe(charge, {amount: 50}.with_indifferent_access)
       }
 
       it "empty filter returns all" do
@@ -676,25 +676,25 @@ describe QueryPayments do
       let(:first_refund_of_yesterday) {
         charge = charge_result_yesterday
         expect(InsertRefunds).to receive(:perform_stripe_refund).with(
-          nonprofit_id: nonprofit.id, refund_data: {
+          nonprofit:, refund_data: {
             "amount" => 100,
             "charge" => charge.stripe_charge_id
           }, charge_date: charge.created_at
         ).and_return(perform_stripe_refund_result)
         expect(InsertActivities).to receive(:for_refunds)
-        InsertRefunds.with_stripe(charge.attributes, {amount: 100}.with_indifferent_access)
+        InsertRefunds.with_stripe(charge, {amount: 100}.with_indifferent_access)
       }
 
       let(:second_refund_of_yesterday) {
         charge = charge_result_yesterday
         expect(InsertRefunds).to receive(:perform_stripe_refund).with(
-          nonprofit_id: nonprofit.id, refund_data: {
+          nonprofit:, refund_data: {
             "amount" => 50,
             "charge" => charge.stripe_charge_id
           }, charge_date: charge.created_at
         ).and_return(perform_stripe_refund_result)
         expect(InsertActivities).to receive(:for_refunds)
-        InsertRefunds.with_stripe(charge.attributes, {amount: 50}.with_indifferent_access)
+        InsertRefunds.with_stripe(charge, {amount: 50}.with_indifferent_access)
       }
 
       it "search includes refunds for that event " do
@@ -757,25 +757,25 @@ describe QueryPayments do
       let(:first_refund_of_yesterday) {
         charge = charge_result_yesterday
         expect(InsertRefunds).to receive(:perform_stripe_refund).with(
-          nonprofit_id: nonprofit.id, refund_data: {
+          nonprofit: , refund_data: {
             "amount" => 100,
             "charge" => charge.stripe_charge_id
           }, charge_date: charge.created_at
         ).and_return(perform_stripe_refund_result)
 
-        InsertRefunds.with_stripe(charge.attributes, {amount: 100}.with_indifferent_access)
+        InsertRefunds.with_stripe(charge, {amount: 100}.with_indifferent_access)
       }
 
       let(:second_refund_of_yesterday) {
         charge = charge_result_yesterday
         expect(InsertRefunds).to receive(:perform_stripe_refund).with(
-          nonprofit_id: nonprofit.id, refund_data: {
+          nonprofit: , refund_data: {
             "amount" => 50,
             "charge" => charge.stripe_charge_id
           }, charge_date: charge.created_at
         ).and_return(perform_stripe_refund_result)
         expect(InsertActivities).to receive(:for_refunds)
-        InsertRefunds.with_stripe(charge.attributes, {amount: 50}.with_indifferent_access)
+        InsertRefunds.with_stripe(charge, {amount: 50}.with_indifferent_access)
       }
 
       it "search includes refunds for that campaign " do
