@@ -157,7 +157,6 @@ class NonprofitsController < ApplicationController
     :brand_color,
     :hide_activity_feed,
     :hide_main_image,
-    :tracking_script,
     :facebook,
     :twitter,
     :youtube,

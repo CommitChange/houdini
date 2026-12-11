@@ -104,7 +104,6 @@ describe NonprofitsController, type: :controller do
         :tagline,
         :thank_you_note,
         :timezone,
-        :tracking_script,
         :twitter,
         :website,
         :youtube,
