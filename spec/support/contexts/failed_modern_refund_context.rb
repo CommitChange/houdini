@@ -43,7 +43,7 @@ RSpec.shared_context "failed modern refund" do
   shared_examples "a failed refund" do |error, message|
     it_behaves_like "a refund error", error, message
 
-    it "creates no refund records and leaves the refund total unchanged" do
+    it "creates no refund database records and leaves the refund total unchanged" do
       expect { perform_refund }
         .to not_change(Refund, :count)
         .and not_change(MiscRefundInfo, :count)
