@@ -87,6 +87,13 @@ RSpec.shared_context "failed modern refund" do
         it_behaves_like "a refund that never reaches Stripe"
       end
 
+      context "when amount is an integer string (this is somewhat incorrect behavior but we want to make sure it doesn't change)" do
+        subject(:perform_refund) { refund_charge(charge, {amount: "1000"}) }
+
+        it_behaves_like "a failed refund", ParamValidation::ValidationError, /amount must be at least 1/
+        it_behaves_like "a refund that never reaches Stripe"
+      end
+
       context "when amount is a non-numeric string" do
         subject(:perform_refund) { refund_charge(charge, {amount: "abc"}) }
 
