@@ -1,12 +1,12 @@
 source "https://rubygems.org"
 
-ruby ENV["CUSTOM_RUBY_VERSION"] || "3.4.12" # heroku needs a specific ruby version in the Gemfile
+ruby ENV["CUSTOM_RUBY_VERSION"] || "3.4.13" # heroku needs a specific ruby version in the Gemfile
 
 gem "rake"
 gem "rails", "~> 7.1.6"
 gem "sprockets", "~> 3.7" # Sprockets 4.0 stops allowing us to add a proc to the config.assets.precompile array, which we currently use
 
-gem "rack", "~> 2.2.25"
+gem "rack", "~> 2.2.26"
 
 # https://stripe.com/docs/api
 gem "stripe", "~> 5.0"

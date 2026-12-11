@@ -65,4 +65,87 @@ describe NonprofitsController, type: :controller do
       end
     end
   end
+
+  describe "update permitted params" do
+    let(:nonprofit) { create(:nonprofit_base) }
+    let(:params) { {id: nonprofit.id, nonprofit: {name: "New Name"}} }
+
+    let(:base_attributes) {
+      [
+        {achievements: []},
+        :address,
+        :autocomplete_supporter_address,
+        :background_image,
+        :blog,
+        :brand_color,
+        :brand_font,
+        :card_failure_message_bottom,
+        :card_failure_message_top,
+        {categories: []},
+        :city,
+        :ein,
+        :email,
+        :facebook,
+        :full_description,
+        :hide_activity_feed,
+        :hide_main_image,
+        :instagram,
+        :logo,
+        :main_image,
+        :name,
+        :no_anon,
+        :phone,
+        :published,
+        :remove_background_image,
+        :slug,
+        :state_code,
+        :statement,
+        :summary,
+        :tagline,
+        :thank_you_note,
+        :timezone,
+        :twitter,
+        :website,
+        :youtube,
+        :zip_code
+      ]
+    }
+
+    let(:super_admin_only_attributes) {
+      [
+        :latitude,
+        :longitude,
+        :referrer,
+        :vetted
+      ]
+    }
+
+    describe "as a nonprofit associate" do
+      before { sign_in create(:user_as_nonprofit_associate, nonprofit:) }
+
+      it { is_expected.to permit(*base_attributes).for(:update, verb: :put, params:).on(:nonprofit) }
+
+      [:require_two_factor, :vetted, :latitude, :longitude, :referrer, :verification_status].each do |attr|
+        it { is_expected.not_to permit(attr).for(:update, verb: :put, params:).on(:nonprofit) }
+      end
+    end
+
+    describe "as a nonprofit admin" do
+      before { sign_in create(:user_as_nonprofit_admin, nonprofit:) }
+
+      it { is_expected.to permit(*base_attributes, :require_two_factor).for(:update, verb: :put, params:).on(:nonprofit) }
+
+      [:vetted, :latitude, :longitude, :referrer, :verification_status].each do |attr|
+        it { is_expected.not_to permit(attr).for(:update, verb: :put, params:).on(:nonprofit) }
+      end
+    end
+
+    describe "as a super admin" do
+      before { sign_in create(:user_as_super_admin) }
+
+      it { is_expected.to permit(*base_attributes, :require_two_factor, *super_admin_only_attributes).for(:update, verb: :put, params:).on(:nonprofit) }
+
+      it { is_expected.not_to permit(:verification_status).for(:update, verb: :put, params:).on(:nonprofit) }
+    end
+  end
 end

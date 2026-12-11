@@ -2,133 +2,64 @@
 require "rails_helper"
 
 describe InsertRefunds do
-  include_context :shared_donation_charge_context
-  describe ".modern_refund" do
-    context :modern_refund_shared do
-      include_context "common fee scenarios"
-      before(:each) do
-        expect_job_queued.with JobTypes::RefundCreatedJob, instance_of(Refund)
+  describe ".with_stripe" do
+    successful_modern_refund_scenarios do
+      def perform_refund
+        InsertRefunds.with_stripe(charge, {
+          amount: amount_to_refund,
+          comment: comment,
+          reason: reason
+        }.with_indifferent_access)
       end
-      SCENARIOS.each do |example|
-        context "when charge is #{example[:at]}" do
-          context "for #{example[:source]}" do
-            example[:refunds].each do |refund_ex|
-              context "with following inputs #{refund_ex}" do
-                let(:transaction) {
-                  Transaction.create(
-                    supporter: original_payment.supporter,
-                    transaction_assignments: [TransactionAssignment.new(
-                      assignable: ModernDonation.new(amount: example[:amount], legacy_donation: original_donation)
-                    )],
-                    subtransaction: Subtransaction.new(
-                      subtransaction_payments: [
-                        SubtransactionPayment.new(
-                          legacy_payment: charge.payment,
-                          paymentable: StripeTransactionCharge.new
-                        )
-                      ],
-                      subtransactable: StripeTransaction.new(
-                        amount: example[:amount]
-                      )
-                    )
-                  )
-                }
+    end
+  end
 
-                let(:original_donation) {
-                  force_create(:donation, payment: original_payment, amount: example[:amount],
-                    supporter: original_payment.supporter,
-                    nonprofit: original_payment.nonprofit)
-                }
+  describe "failures" do
+    # Returns the raised error instead of raising it, so the shared examples can call it directly
+    def refund_charge(charge, params)
+      InsertRefunds.with_stripe(charge, params.with_indifferent_access)
+      nil
+    rescue => e
+      e
+    end
 
-                let(:original_payment) {
-                  force_create(:payment,
-                    gross_amount: example[:amount],
-                    refund_total: beginning_refund_total,
-                    net_amount: example[:amount],
-                    fee_total: 0,
-                    supporter: supporter,
-                    nonprofit: nonprofit,
-                    date: Time.current)
-                }
+    shared_examples "a refund error" do |error, message|
+      it "raises #{error}" do
+        expect(perform_refund).to be_a(error)
+        expect(perform_refund.message).to match(message) if message
+      end
+    end
 
-                let(:charge) {
-                  force_create(:charge,
-                    amount: 10000,
-                    stripe_charge_id: "ch_test",
-                    payment_id: original_payment.id,
-                    nonprofit_id: nonprofit.id,
-                    supporter_id: supporter.id)
-                }
+    include_context "failed modern refund"
 
-                let(:reason) { "duplicate" }
-                let(:comment) { "comment" }
+    context "when the charge argument is invalid" do
+      context "when charge is nil" do
+        subject(:perform_refund) { refund_charge(nil, {amount: 1000}) }
 
-                let(:stripe_app_fee_refund) { Stripe::ApplicationFeeRefund.construct_from({amount: amount_of_fees_to_refund, id: "app_fee_refund_1"}) }
-                let(:stripe_refund) { Stripe::Refund.construct_from({id: "refund_1"}) }
-                let(:perform_stripe_refund_result) do
-                  {stripe_refund: stripe_refund, stripe_app_fee_refund: (amount_of_fees_to_refund > 0) ? stripe_app_fee_refund : nil}
-                end
+        it_behaves_like "a failed refund", ArgumentError, "charge must be a Charge, got NilClass"
+        it_behaves_like "a refund that never reaches Stripe"
+      end
 
-                let(:refund) { Refund.last }
-                let(:refund_payment) { refund.payment }
-                let(:misc_refund_info) { refund.misc_refund_info }
+      context "when charge is a different type" do
+        let!(:payment) { create(:payment) }
 
-                let(:amount_of_fees_to_refund) { refund_ex[:calculate_application_fee_refund_result] }
-                let(:amount_to_refund) { refund_ex[:amount_refunded] }
-                let(:beginning_refund_total) { refund_ex[:refunded_already] }
-                let(:ending_refund_total) { amount_to_refund + beginning_refund_total }
+        subject(:perform_refund) { refund_charge(payment, {amount: 1000}) }
 
-                before(:each) do
-                  expect(InsertRefunds).to receive(:perform_stripe_refund).with(
-                    nonprofit_id: nonprofit.id, refund_data: {
-                      "amount" => amount_to_refund,
-                      "charge" => charge.stripe_charge_id,
-                      "reason" => reason
-                    }, charge_date: charge.created_at
-                  ).and_return(perform_stripe_refund_result)
-                  expect(InsertActivities).to receive(:for_refunds)
-                end
+        it_behaves_like "a failed refund", ArgumentError, "charge must be a Charge, got Payment"
+        it_behaves_like "a refund that never reaches Stripe"
+      end
+    end
 
-                let!(:modern_refund_call) do
-                  transaction
-                  InsertRefunds.modern_refund(charge.attributes.with_indifferent_access, {
-                    amount: amount_to_refund,
-                    comment: comment,
-                    reason: reason
-                  }.with_indifferent_access)
-                end
+    context "when amount is a float" do
+      let!(:charge) { create(:charge_base, :with_payment) }
 
-                it "has an accurate refund_payment" do
-                  expect(refund_payment.gross_amount).to eq(-amount_to_refund)
-                  expect(refund_payment.fee_total).to eq amount_of_fees_to_refund
-                  expect(refund_payment.net_amount).to eq(-amount_to_refund + amount_of_fees_to_refund)
-                  expect(refund_payment.kind).to eq "Refund"
-                end
+      subject(:perform_refund) { refund_charge(charge, {amount: 10.5}) }
 
-                it "has an accurate original_payment" do
-                  original_payment.reload
+      it "raises a ValidationError" do
+        pending "ParamValidation's is_integer calls Float#=~, which doesn't exist in Ruby 3.2+, so this raises NoMethodError"
 
-                  expect(original_payment.refund_total).to eq ending_refund_total
-                end
-
-                it "has an accurate refund" do
-                  expect(refund.amount).to eq amount_to_refund
-                  expect(refund.comment).to eq comment
-                  expect(refund.reason).to eq reason
-                end
-
-                it "has an accurate misc_refund_info" do
-                  expect(misc_refund_info.is_modern).to eq true
-                  if amount_of_fees_to_refund > 0
-                    expect(misc_refund_info.stripe_application_fee_refund_id).to eq stripe_app_fee_refund.id
-                  else
-                    expect(misc_refund_info.stripe_application_fee_refund_id).to be_nil
-                  end
-                end
-              end
-            end
-          end
-        end
+        expect(perform_refund).to be_a(ParamValidation::ValidationError)
+        expect(perform_refund.message).to eq "amount should be an integer"
       end
     end
   end

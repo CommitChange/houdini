@@ -920,6 +920,7 @@ RSpec.shared_context "common fee scenarios" do
     eval(example_details[:source].to_s)
   end
 
+  # this logic is mostly duplicated with `at` in spec/support/contexts/modern_refund_context.rb. We should combine at some point.
   def at(example_details)
     case example_details[:at]
     when :now

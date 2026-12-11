@@ -128,10 +128,65 @@ class NonprofitsController < ApplicationController
 
   private
 
+  UPDATE_PERMITTED_ATTRIBUTES = [
+    :name,
+    :summary,
+    :tagline,
+    :email,
+    :phone,
+    :main_image,
+    :background_image,
+    :remove_background_image,
+    :logo,
+    :zip_code,
+    :website,
+    {categories: []},
+    {achievements: []},
+    :full_description,
+    :state_code,
+    :statement,
+    :city,
+    :slug,
+    :ein,
+    :published,
+    :timezone,
+    :address,
+    :thank_you_note,
+    :no_anon,
+    :brand_font,
+    :brand_color,
+    :hide_activity_feed,
+    :hide_main_image,
+    :facebook,
+    :twitter,
+    :youtube,
+    :instagram,
+    :blog,
+    :card_failure_message_top,
+    :card_failure_message_bottom,
+    :autocomplete_supporter_address
+  ].freeze
+
+  UPDATE_NONPROFIT_ADMIN_ONLY_ATTRIBUTES = [
+    :require_two_factor
+  ].freeze
+
+  UPDATE_SUPER_ADMIN_ONLY_ATTRIBUTES = [
+    :vetted,
+    :latitude,
+    :longitude,
+    :referrer
+  ].freeze
+
   def update_params
-    excluded = [:verification_status]
-    excluded << :require_two_factor unless current_role?([:nonprofit_admin, :super_admin])
-    params[:nonprofit].except(*excluded)
+    params.require(:nonprofit).permit(*permitted_params)
+  end
+
+  def permitted_params
+    permitted = UPDATE_PERMITTED_ATTRIBUTES.dup
+    permitted.concat(UPDATE_NONPROFIT_ADMIN_ONLY_ATTRIBUTES) if current_nonprofit_admin?
+    permitted.concat(UPDATE_SUPER_ADMIN_ONLY_ATTRIBUTES) if current_role?(:super_admin)
+    permitted
   end
 
   def countries_list(locale)

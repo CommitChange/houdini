@@ -14,7 +14,7 @@ SimpleCov.start 'rails' do
 end
 SimpleCov.formatter = SimpleCov::Formatter::TailwindFormatter
 
-ENV["RAILS_ENV"] ||= "test"
+ENV["RAILS_ENV"] = "test"
 require File.expand_path("../../config/environment", __FILE__)
 
 # Prevent database truncation if the environment is production
@@ -30,6 +30,7 @@ require "support/stripe_mock_helper"
 require "timecop"
 require "delayed_job"
 require "support/contexts"
+require "support/slipflow_recurring_donations"
 require "action_mailer_matchers"
 Delayed::Worker.delay_jobs = false
 # Requires supporting ruby files with custom matchers and macros, etc, in
