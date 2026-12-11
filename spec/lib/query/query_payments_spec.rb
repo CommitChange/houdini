@@ -185,7 +185,7 @@ describe QueryPayments do
           }, charge_date: charge.created_at
         ).and_return(perform_stripe_refund_result)
         expect(InsertActivities).to receive(:for_refunds)
-        InsertRefunds.with_stripe(charge.attributes, {amount: 100}.with_indifferent_access)
+        InsertRefunds.with_stripe(charge, {amount: 100}.with_indifferent_access)
       }
 
       let(:second_refund_of_yesterday) {
@@ -197,7 +197,7 @@ describe QueryPayments do
           }, charge_date: charge.created_at
         ).and_return(perform_stripe_refund_result)
         expect(InsertActivities).to receive(:for_refunds)
-        InsertRefunds.with_stripe(charge.attributes, {amount: 50}.with_indifferent_access)
+        InsertRefunds.with_stripe(charge, {amount: 50}.with_indifferent_access)
       }
 
       it "empty filter returns all" do
@@ -682,7 +682,7 @@ describe QueryPayments do
           }, charge_date: charge.created_at
         ).and_return(perform_stripe_refund_result)
         expect(InsertActivities).to receive(:for_refunds)
-        InsertRefunds.with_stripe(charge.attributes, {amount: 100}.with_indifferent_access)
+        InsertRefunds.with_stripe(charge, {amount: 100}.with_indifferent_access)
       }
 
       let(:second_refund_of_yesterday) {
@@ -694,7 +694,7 @@ describe QueryPayments do
           }, charge_date: charge.created_at
         ).and_return(perform_stripe_refund_result)
         expect(InsertActivities).to receive(:for_refunds)
-        InsertRefunds.with_stripe(charge.attributes, {amount: 50}.with_indifferent_access)
+        InsertRefunds.with_stripe(charge, {amount: 50}.with_indifferent_access)
       }
 
       it "search includes refunds for that event " do
@@ -763,7 +763,7 @@ describe QueryPayments do
           }, charge_date: charge.created_at
         ).and_return(perform_stripe_refund_result)
 
-        InsertRefunds.with_stripe(charge.attributes, {amount: 100}.with_indifferent_access)
+        InsertRefunds.with_stripe(charge, {amount: 100}.with_indifferent_access)
       }
 
       let(:second_refund_of_yesterday) {
@@ -775,7 +775,7 @@ describe QueryPayments do
           }, charge_date: charge.created_at
         ).and_return(perform_stripe_refund_result)
         expect(InsertActivities).to receive(:for_refunds)
-        InsertRefunds.with_stripe(charge.attributes, {amount: 50}.with_indifferent_access)
+        InsertRefunds.with_stripe(charge, {amount: 50}.with_indifferent_access)
       }
 
       it "search includes refunds for that campaign " do
