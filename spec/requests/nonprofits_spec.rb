@@ -72,4 +72,79 @@ describe NonprofitsController, type: :request do
       end
     end
   end
+
+  describe "#update" do
+    let(:nonprofit_admin) { create(:user_as_nonprofit_admin, nonprofit:) }
+    let(:nonprofit_associate) { user }
+
+    it "updates permitted attributes" do
+      sign_in nonprofit_associate
+      put nonprofit_path(nonprofit, format: :json), params: {nonprofit: {name: "New Name", tagline: "New tagline", categories: ["Education", "Animals"], achievements: ["One", "Two"]}}
+      expect(response).to have_http_status(:success)
+      expect(nonprofit.reload).to have_attributes(
+        name: "New Name",
+        tagline: "New tagline",
+        categories: ["Education", "Animals"],
+        achievements: ["One", "Two"]
+      )
+    end
+
+    it "ignores verification_status" do
+      sign_in nonprofit_associate
+      put nonprofit_path(nonprofit, format: :json), params: {nonprofit: {name: "New Name", verification_status: "verified"}}
+      expect(response).to have_http_status(:success)
+      expect(nonprofit.reload).to have_attributes(name: "New Name")
+    end
+
+    it "does not update unpermitted attributes" do
+      sign_in nonprofit_associate
+      expect {
+        put nonprofit_path(nonprofit, format: :json), params: {nonprofit: {name: "New Name", houid: "np_hacked"}}
+      }.to_not change { nonprofit.reload.houid }
+    end
+
+    it "does not let a nonprofit associate change require_two_factor" do
+      sign_in nonprofit_associate
+      expect {
+        put nonprofit_path(nonprofit, format: :json), params: {nonprofit: {name: "New Name", require_two_factor: true}}
+      }.to_not change { nonprofit.reload.require_two_factor }
+    end
+
+    it "lets a nonprofit admin change require_two_factor" do
+      sign_in nonprofit_admin
+      put nonprofit_path(nonprofit, format: :json), params: {nonprofit: {require_two_factor: true}}
+      expect(response).to have_http_status(:success)
+      expect(nonprofit.reload).to have_attributes(require_two_factor: true)
+    end
+
+    describe "super admin only attributes" do
+      let(:super_admin) { create(:user_as_super_admin) }
+      let(:restricted_params) { {vetted: true, latitude: 44.97, longitude: -93.26, referrer: "someone"} }
+
+      it "are ignored for a nonprofit admin" do
+        sign_in nonprofit_admin
+        put nonprofit_path(nonprofit, format: :json), params: {nonprofit: restricted_params.merge(name: "New Name")}
+        expect(response).to have_http_status(:success)
+        expect(nonprofit.reload).to have_attributes(
+          name: "New Name",
+          vetted: be_falsey,
+          latitude: nil,
+          longitude: nil,
+          referrer: nil
+        )
+      end
+
+      it "are updated for a super admin" do
+        sign_in super_admin
+        put nonprofit_path(nonprofit, format: :json), params: {nonprofit: restricted_params}
+        expect(response).to have_http_status(:success)
+        expect(nonprofit.reload).to have_attributes(
+          vetted: true,
+          latitude: 44.97,
+          longitude: -93.26,
+          referrer: "someone"
+        )
+      end
+    end
+  end
 end
