@@ -185,7 +185,7 @@ class NonprofitsController < ApplicationController
 
   def permitted_params
     permitted = UPDATE_PERMITTED_ATTRIBUTES.dup
-    permitted.concat(UPDATE_NONPROFIT_ADMIN_ONLY_ATTRIBUTES) if current_role?([:nonprofit_admin, :super_admin])
+    permitted.concat(UPDATE_NONPROFIT_ADMIN_ONLY_ATTRIBUTES) if current_nonprofit_admin? || current_role?(:super_admin)
     permitted.concat(UPDATE_SUPER_ADMIN_ONLY_ATTRIBUTES) if current_role?(:super_admin)
     permitted
   end

@@ -117,6 +117,36 @@ describe NonprofitsController, type: :request do
       expect(nonprofit.reload).to have_attributes(require_two_factor: true)
     end
 
+    it "lets a super admin change require_two_factor" do
+      sign_in create(:user_as_super_admin)
+      put nonprofit_path(nonprofit, format: :json), params: {nonprofit: {require_two_factor: true}}
+      expect(response).to have_http_status(:success)
+      expect(nonprofit.reload).to have_attributes(require_two_factor: true)
+    end
+
+    context "when the user is a nonprofit admin of a different nonprofit (this shouldn't be normally possible but weird things happen)" do
+      let(:other_nonprofit) { create(:nonprofit_base) }
+
+      it "rejects a user with no role on this nonprofit" do
+        sign_in create(:user_as_nonprofit_admin, nonprofit: other_nonprofit)
+        expect {
+          put nonprofit_path(nonprofit, format: :json), params: {nonprofit: {name: "New Name", require_two_factor: true}}
+        }.to_not change { nonprofit.reload.attributes.slice("name", "require_two_factor") }
+        expect(response).to have_http_status(302)
+      end
+
+      it "does not let them change require_two_factor when they are only an associate of this nonprofit" do
+        user = create(:user_as_nonprofit_associate, nonprofit: nonprofit)
+        user.roles.create!(name: "nonprofit_admin", host: other_nonprofit)
+        sign_in user
+        expect {
+          put nonprofit_path(nonprofit, format: :json), params: {nonprofit: {name: "New Name", require_two_factor: true}}
+        }.to_not change { nonprofit.reload.require_two_factor }
+        expect(response).to have_http_status(:success)
+        expect(nonprofit.reload.name).to eq "New Name"
+      end
+    end
+
     describe "super admin only attributes" do
       let(:super_admin) { create(:user_as_super_admin) }
       let(:restricted_params) { {vetted: true, latitude: 44.97, longitude: -93.26, referrer: "someone"} }
