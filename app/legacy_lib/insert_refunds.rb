@@ -24,7 +24,7 @@ module InsertRefunds
     refund_data = {"amount" => h["amount"], "charge" => charge.stripe_charge_id}
     refund_data["reason"] = h["reason"] unless h["reason"].blank? # Stripe will error on blank reason field
 
-    results = InsertRefunds.perform_stripe_refund(nonprofit_id: charge.nonprofit_id, refund_data: refund_data, charge_date: charge.created_at)
+    results = InsertRefunds.perform_stripe_refund(nonprofit: charge.nonprofit, refund_data: refund_data, charge_date: charge.created_at)
 
     Refund.transaction do
       refund = Refund.create!({amount: h["amount"],
@@ -71,13 +71,13 @@ module InsertRefunds
 
   # @param [Hash] opts
   # @option opts [Hash] :refund_data the data to pass to the Stripe::Refund#create method
-  # @option opts [Integer] :nonprofit_id the nonprofit_id that the charge belongs to
+  # @option opts [Nonprofit] :nonprofit the nonprofit that the charge belongs to
   # @option opts [Time] :charge_date the time that the charge to be refunded occurred
   def self.perform_stripe_refund(opts = {})
     refund_data = opts[:refund_data].merge({"reverse_transfer" => true, :expand => ["charge"]})
     stripe_refund = Stripe::Refund.create(refund_data, {stripe_version: "2019-09-09"})
     stripe_app_fee = Stripe::ApplicationFee.retrieve({id: stripe_refund.charge.application_fee}, {stripe_version: "2019-09-09"})
-    fee_to_refund = Nonprofit.find(opts[:nonprofit_id]).calculate_application_fee_refund(refund: stripe_refund, charge: stripe_refund.charge, application_fee: stripe_app_fee, charge_date: opts[:charge_date])
+    fee_to_refund = opts[:nonprofit].calculate_application_fee_refund(refund: stripe_refund, charge: stripe_refund.charge, application_fee: stripe_app_fee, charge_date: opts[:charge_date])
     if fee_to_refund > 0
       app_fee_refund = Stripe::ApplicationFee.create_refund(stripe_refund.charge.application_fee, {amount: fee_to_refund}, {stripe_version: "2019-09-09"})
     end

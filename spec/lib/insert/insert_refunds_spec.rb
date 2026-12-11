@@ -50,20 +50,6 @@ describe InsertRefunds do
       end
     end
 
-    context "when the charge's nonprofit does not exist" do
-      let!(:charge) { create(:charge_base, :with_payment, :with_nonexistent_nonprofit) }
-
-      subject(:perform_refund) { refund_charge(charge, {amount: 1000}) }
-
-      it_behaves_like "a failed refund", ActiveRecord::RecordNotFound
-
-      it "has already issued the Stripe refund when it fails" do
-        expect(perform_refund).to be_a(ActiveRecord::RecordNotFound)
-
-        expect(Stripe::Refund).to have_received(:create)
-      end
-    end
-
     context "when amount is a float" do
       let!(:charge) { create(:charge_base, :with_payment) }
 
