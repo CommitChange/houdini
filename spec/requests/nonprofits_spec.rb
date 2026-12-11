@@ -103,6 +103,35 @@ describe NonprofitsController, type: :request do
       }.to_not change { nonprofit.reload.houid }
     end
 
+    describe "attributes that were previously mass-assignable" do
+      before { nonprofit.update_column(:stripe_account_id, "acct_original") }
+
+      it "does not let a nonprofit associate change stripe_account_id" do
+        sign_in nonprofit_associate
+        expect {
+          put nonprofit_path(nonprofit, format: :json), params: {nonprofit: {name: "New Name", stripe_account_id: "acct_attacker"}}
+        }.to_not change { nonprofit.reload.stripe_account_id }.from("acct_original")
+        expect(response).to have_http_status(:success)
+        expect(nonprofit.reload.name).to eq "New Name"
+      end
+
+      it "does not let a nonprofit admin change stripe_account_id" do
+        sign_in nonprofit_admin
+        expect {
+          put nonprofit_path(nonprofit, format: :json), params: {nonprofit: {name: "New Name", stripe_account_id: "acct_attacker"}}
+        }.to_not change { nonprofit.reload.stripe_account_id }.from("acct_original")
+        expect(response).to have_http_status(:success)
+      end
+
+      it "does not let a nonprofit associate change city_slug or state_code_slug" do
+        sign_in nonprofit_associate
+        expect {
+          put nonprofit_path(nonprofit, format: :json), params: {nonprofit: {name: "New Name", city_slug: "hijacked-city", state_code_slug: "zz"}}
+        }.to_not change { nonprofit.reload.attributes.slice("city_slug", "state_code_slug") }
+        expect(response).to have_http_status(:success)
+      end
+    end
+
     it "does not let a nonprofit associate change require_two_factor" do
       sign_in nonprofit_associate
       expect {
