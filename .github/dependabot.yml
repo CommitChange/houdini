@@ -2,6 +2,10 @@
 # package ecosystems to update and where the package manifests are located.
 # Please see the documentation for all configuration options:
 # https://docs.github.com/github/administering-a-repository/configuration-options-for-dependency-updates
+#
+# Patch and minor updates are grouped so they can be merged together.
+# Major updates get one pull request per package, so one breaking upgrade
+# doesn't hold back the rest.
 
 version: 2
 updates:
@@ -9,62 +13,78 @@ updates:
     directory: "/" # Location of package manifests
     schedule:
       interval: "weekly"
-  
+
   - package-ecosystem: "bundler"
     directory: "/"
     ignore:
-      - dependency-name: rails # rails is a whole other thing that we're gonna handle on our own
-        update-types:
-          - version-update:semver-major
-          - version-update:semver-minor
+      # Rails upgrades are done by hand. Ignoring by version (not update type) for each Rails gem
+      # keeps grouped updates from moving Rails to satisfy another gem.
+      - dependency-name: rails
+        versions: [">= 7.2"]
+      - dependency-name: railties
+        versions: [">= 7.2"]
+      - dependency-name: actioncable
+        versions: [">= 7.2"]
+      - dependency-name: actionmailbox
+        versions: [">= 7.2"]
+      - dependency-name: actionmailer
+        versions: [">= 7.2"]
+      - dependency-name: actionpack
+        versions: [">= 7.2"]
+      - dependency-name: actiontext
+        versions: [">= 7.2"]
+      - dependency-name: actionview
+        versions: [">= 7.2"]
+      - dependency-name: activejob
+        versions: [">= 7.2"]
+      - dependency-name: activemodel
+        versions: [">= 7.2"]
+      - dependency-name: activerecord
+        versions: [">= 7.2"]
+      - dependency-name: activestorage
+        versions: [">= 7.2"]
+      - dependency-name: activesupport
+        versions: [">= 7.2"]
+      - dependency-name: rails-i18n # 8.x requires Rails 8
+        versions: [">= 8"]
+      - dependency-name: rspec-rails # 8.x requires Rails 7.2
+        versions: [">= 8"]
       - dependency-name: sprockets # Sprockets 4.0 stops allowing us to add a proc to the config.assets.precompile array, which we currently use
-        versions:
-          - ">=4"
+        versions: [">= 4"]
       - dependency-name: minitest # minitest 6 has incompatibilities with Rails, especially old ones. We need to lock that below 6.
-        versions:
-          - ">= 6"
+        versions: [">= 6"]
     groups:
       development-dependencies-minor:
         dependency-type: development
         update-types:
           - patch
           - minor
-      development-dependencies-major:
-        dependency-type: development
-        update-types:
-          - major
       production-dependencies-minor:
         dependency-type: production
         update-types:
           - patch
           - minor
-      production-dependencies-major:
-        dependency-type: production
-        update-types:
-          - major
     schedule:
       interval: "weekly"
- 
+
   - package-ecosystem: "npm"
     directory: "/"
+    ignore:
+      # We're on Node 16. Remove these when we move to Node 20.
+      - dependency-name: sass # 1.100 requires Node 20
+        versions: [">= 1.100.0"]
+      - dependency-name: enzyme # newer installs pull in cheerio 1.2, which requires Node 20
+        versions: [">= 3.9"]
     groups:
       development-dependencies-minor:
         dependency-type: development
         update-types:
           - patch
           - minor
-      development-dependencies-major:
-        dependency-type: development
-        update-types:
-          - major
       production-dependencies-minor:
         dependency-type: production
         update-types:
           - patch
           - minor
-      production-dependencies-major:
-        dependency-type: production
-        update-types:
-          - major
     schedule:
       interval: "monthly"
