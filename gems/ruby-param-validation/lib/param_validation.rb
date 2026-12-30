@@ -80,7 +80,7 @@ class ParamValidation
         false
       end
     },
-    is_integer: lambda { |val, arg, data| val.is_a?(Integer) || val =~ /\A[+-]?\d+\Z/ },
+    is_integer: lambda { |val, arg, data| val.is_a?(Integer) || (val.is_a?(String) && val.match?(/\A[+-]?\d+\Z/)) },
     is_float: lambda { |val, arg, data|
       val.is_a?(Float) || begin
         !!Float(val)
@@ -110,7 +110,7 @@ class ParamValidation
       end
     },
     length_equals: lambda { |val, arg, data| val.length == arg },
-    is_reference: lambda { |val, arg, data| (val.is_a?(Integer) && val >= 0) || val =~ /\A\d+\Z/ || val == "" },
+    is_reference: lambda { |val, arg, data| (val.is_a?(Integer) && val >= 0) || (val.is_a?(String) && val.match?(/\A\d+\Z/)) || val == "" },
     equals: lambda { |val, arg, data| val == arg },
     min: lambda { |val, arg, data|
       begin
