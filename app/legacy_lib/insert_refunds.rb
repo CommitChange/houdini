@@ -18,7 +18,9 @@ module InsertRefunds
     original_payment = charge.payment
 
     if original_payment.refund_total.to_i + h["amount"].to_i > original_payment.gross_amount.to_i
-      raise "Refund amount must be less than the net amount of the payment (for charge #{charge.id})"
+      # disputes also add to refund_total, so it can be more than the gross amount
+      refundable = [original_payment.gross_amount.to_i - original_payment.refund_total.to_i, 0].max
+      raise ParamValidation::ValidationError.new("Refund amount can't be more than the $#{Format::Currency.cents_to_dollars(refundable)} left to refund on this payment.", key: :amount)
     end
 
     refund_data = {"amount" => h["amount"], "charge" => charge.stripe_charge_id}

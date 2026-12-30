@@ -117,12 +117,10 @@ RSpec.shared_context "failed modern refund" do
     end
 
     context "when the amount exceeds what can be refunded" do
-      too_much = /Refund amount must be less than the net amount of the payment/
-
       context "when amount is greater than the payment's gross amount" do
         subject(:perform_refund) { refund_charge(charge, {amount: 10001}) }
 
-        it_behaves_like "a failed refund", RuntimeError, too_much
+        it_behaves_like "a failed refund", ParamValidation::ValidationError, /can't be more than the \$100 left to refund/
         it_behaves_like "a refund that never reaches Stripe"
       end
 
@@ -131,7 +129,7 @@ RSpec.shared_context "failed modern refund" do
 
         subject(:perform_refund) { refund_charge(charge, {amount: 5001}) }
 
-        it_behaves_like "a failed refund", RuntimeError, too_much
+        it_behaves_like "a failed refund", ParamValidation::ValidationError, /can't be more than the \$50 left to refund/
         it_behaves_like "a refund that never reaches Stripe"
       end
 
@@ -140,7 +138,16 @@ RSpec.shared_context "failed modern refund" do
 
         subject(:perform_refund) { refund_charge(charge, {amount: 1}) }
 
-        it_behaves_like "a failed refund", RuntimeError, too_much
+        it_behaves_like "a failed refund", ParamValidation::ValidationError, /can't be more than the \$0 left to refund/
+        it_behaves_like "a refund that never reaches Stripe"
+      end
+
+      context "when more than the payment's gross amount has already been refunded" do
+        before { charge.payment.update!(refund_total: 10500) }
+
+        subject(:perform_refund) { refund_charge(charge, {amount: 1}) }
+
+        it_behaves_like "a failed refund", ParamValidation::ValidationError, /can't be more than the \$0 left to refund/
         it_behaves_like "a refund that never reaches Stripe"
       end
     end
