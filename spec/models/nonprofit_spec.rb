@@ -9,6 +9,8 @@ RSpec.describe Nonprofit, type: :model do
   it { is_expected.to validate_presence_of(:state_code) }
   it { is_expected.to validate_presence_of(:slug) }
 
+  it { is_expected.to have_db_column(:use_slipflow).of_type(:boolean).with_options(null: false, default: false) }
+
   it { expect(create(:nonprofit)).to validate_uniqueness_of(:slug).scoped_to(:city_slug, :state_code_slug) }
 
   it { is_expected.to have_one(:billing_plan).through(:billing_subscription) }
