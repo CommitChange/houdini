@@ -56,8 +56,6 @@ describe InsertRefunds do
       subject(:perform_refund) { refund_charge(charge, {amount: 10.5}) }
 
       it "raises a ValidationError" do
-        pending "ParamValidation's is_integer calls Float#=~, which doesn't exist in Ruby 3.2+, so this raises NoMethodError"
-
         expect(perform_refund).to be_a(ParamValidation::ValidationError)
         expect(perform_refund.message).to eq "amount should be an integer"
       end

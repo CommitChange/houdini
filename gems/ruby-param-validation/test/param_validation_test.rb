@@ -77,6 +77,13 @@ class ParamValidationTest < Minitest::Test
     assert_equal :x, e.data[:key]
   end
 
+  def test_is_reference_rejects_non_strings
+    [5.5, 5.0, true, [5], {a: 5}].each do |val|
+      e = assert_raises(ParamValidation::ValidationError) { ParamValidation.new({x: val}, {x: {is_reference: true}}) }
+      assert_equal :x, e.data[:key]
+    end
+  end
+
   def test_is_reference_passes
     ParamValidation.new({x: "0"}, {x: {is_reference: true}})
     ParamValidation.new({x: 1}, {x: {is_reference: true}})
@@ -88,6 +95,19 @@ class ParamValidationTest < Minitest::Test
     begin; ParamValidation.new({x: "x"}, {x: {is_integer: true}})
     rescue ParamValidation::ValidationError => e; e; end
     assert_equal :x, e.data[:key]
+  end
+
+  def test_is_integer_passes
+    ParamValidation.new({x: 5}, {x: {is_integer: true}})
+    ParamValidation.new({x: "-5"}, {x: {is_integer: true}})
+    pass
+  end
+
+  def test_is_integer_rejects_non_strings
+    [5.5, 5.0, true, [5], {a: 5}].each do |val|
+      e = assert_raises(ParamValidation::ValidationError) { ParamValidation.new({x: val}, {x: {is_integer: true}}) }
+      assert_equal :x, e.data[:key]
+    end
   end
 
   def test_is_float
