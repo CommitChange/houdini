@@ -32,6 +32,20 @@
 		</form>
 		<hr>
 
+		<%- # @nonprofit is cached, so read the saved value -%>
+		<% use_slipflow = Nonprofit.where(id: @nonprofit.id).pick(:use_slipflow) %>
+		<form autosubmit action='<%= nonprofit_path(@nonprofit) %>' method='put' data-reload>
+			<p><strong>Donation form: </strong></p>
+			<p class='u-marginBottom--10'>
+				<input type='hidden' name='nonprofit[use_slipflow]' value='0'>
+				<input type='checkbox' name='nonprofit[use_slipflow]' id='nonprofit-use-slipflow-input' <%= use_slipflow ? "checked=checked" : '' %> value='1'>
+				<label for='nonprofit-use-slipflow-input'>Use Slipflow</label>
+			</p>
+			<p class='error'></p>
+			<button type='submit' class='button--tiny' data-loading='Saving...'>Save donation form</button>
+		</form>
+		<hr>
+
 
 		<p><strong>Nonprofit Users:</strong></p>
 		<ul>

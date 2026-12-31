@@ -15,6 +15,32 @@ describe NonprofitsController, type: :request do
       get "/nonprofits/#{nonprofit.id}"
       expect(response).to have_http_status(:success)
     end
+
+    describe "use_slipflow checkbox" do
+      let(:checkbox) { Nokogiri::HTML(response.body).at_css("input[type=checkbox][name='nonprofit[use_slipflow]']") }
+
+      it "is hidden from a nonprofit admin" do
+        sign_in create(:user_as_nonprofit_admin, nonprofit:)
+        get "/nonprofits/#{nonprofit.id}"
+        expect(response).to have_http_status(:success)
+        expect(checkbox).to be_nil
+      end
+
+      it "is unchecked for a super admin when off" do
+        sign_in create(:user_as_super_admin)
+        get "/nonprofits/#{nonprofit.id}"
+        expect(checkbox).to be_present
+        expect(checkbox["checked"]).to be_nil
+      end
+
+      it "shows a super admin the saved value when the cached nonprofit is stale" do
+        Nonprofit.find_via_cached_id(nonprofit.id)
+        nonprofit.update_column(:use_slipflow, true)
+        sign_in create(:user_as_super_admin)
+        get "/nonprofits/#{nonprofit.id}"
+        expect(checkbox["checked"]).to be_present
+      end
+    end
   end
 
   describe "#dashboard" do
@@ -196,6 +222,56 @@ describe NonprofitsController, type: :request do
           longitude: -93.26,
           referrer: "someone"
         )
+      end
+    end
+
+    describe "use_slipflow" do
+      def update_use_slipflow(value)
+        put nonprofit_path(nonprofit, format: :json), params: {nonprofit: {name: "New Name", use_slipflow: value}}
+      end
+
+      context "as a super admin" do
+        before { sign_in create(:user_as_super_admin) }
+
+        it "turns on" do
+          expect { update_use_slipflow("1") }.to change { nonprofit.reload.use_slipflow }.from(false).to(true)
+          expect(response).to have_http_status(:success)
+        end
+
+        it "turns off" do
+          nonprofit.update!(use_slipflow: true)
+          expect { update_use_slipflow("0") }.to change { nonprofit.reload.use_slipflow }.from(true).to(false)
+          expect(response).to have_http_status(:success)
+        end
+
+        it "turns off when the cached nonprofit already says off" do
+          Nonprofit.find_via_cached_id(nonprofit.id)
+          nonprofit.update_column(:use_slipflow, true)
+          expect { update_use_slipflow("0") }.to change { nonprofit.reload.use_slipflow }.from(true).to(false)
+        end
+      end
+
+      it "is ignored for a nonprofit admin" do
+        sign_in nonprofit_admin
+        expect { update_use_slipflow("1") }.to_not change { nonprofit.reload.use_slipflow }.from(false)
+        expect(nonprofit.name).to eq "New Name"
+      end
+
+      it "is ignored for a nonprofit associate" do
+        sign_in nonprofit_associate
+        expect { update_use_slipflow("1") }.to_not change { nonprofit.reload.use_slipflow }.from(false)
+        expect(nonprofit.name).to eq "New Name"
+      end
+
+      it "is refused for a super associate" do
+        sign_in create(:user, roles: [build(:role, name: "super_associate")])
+        expect { update_use_slipflow("1") }.to_not change { nonprofit.reload.attributes.slice("name", "use_slipflow") }
+        expect(response).to have_http_status(302)
+      end
+
+      it "is refused when signed out" do
+        expect { update_use_slipflow("1") }.to_not change { nonprofit.reload.attributes.slice("name", "use_slipflow") }
+        expect(response).to have_http_status(302)
       end
     end
   end
