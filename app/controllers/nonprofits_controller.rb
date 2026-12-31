@@ -51,7 +51,7 @@ class NonprofitsController < ApplicationController
 
   def update
     @form = NonprofitSettingsForm.new(
-      nonprofit: current_nonprofit,
+      nonprofit: current_nonprofit.reload, # a stale cached copy could skip saving a changed value
       attributes: update_params
     )
 
@@ -175,7 +175,8 @@ class NonprofitsController < ApplicationController
     :vetted,
     :latitude,
     :longitude,
-    :referrer
+    :referrer,
+    :use_slipflow
   ].freeze
 
   def update_params

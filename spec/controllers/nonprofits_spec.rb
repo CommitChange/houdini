@@ -116,6 +116,7 @@ describe NonprofitsController, type: :controller do
         :latitude,
         :longitude,
         :referrer,
+        :use_slipflow,
         :vetted
       ]
     }
@@ -125,7 +126,7 @@ describe NonprofitsController, type: :controller do
 
       it { is_expected.to permit(*base_attributes).for(:update, verb: :put, params:).on(:nonprofit) }
 
-      [:require_two_factor, :vetted, :latitude, :longitude, :referrer, :verification_status].each do |attr|
+      [:require_two_factor, :vetted, :latitude, :longitude, :referrer, :use_slipflow, :verification_status].each do |attr|
         it { is_expected.not_to permit(attr).for(:update, verb: :put, params:).on(:nonprofit) }
       end
     end
@@ -135,7 +136,7 @@ describe NonprofitsController, type: :controller do
 
       it { is_expected.to permit(*base_attributes, :require_two_factor).for(:update, verb: :put, params:).on(:nonprofit) }
 
-      [:vetted, :latitude, :longitude, :referrer, :verification_status].each do |attr|
+      [:vetted, :latitude, :longitude, :referrer, :use_slipflow, :verification_status].each do |attr|
         it { is_expected.not_to permit(attr).for(:update, verb: :put, params:).on(:nonprofit) }
       end
     end
